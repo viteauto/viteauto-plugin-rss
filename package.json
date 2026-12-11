@@ -1,0 +1,90 @@
+{
+  "name": "viteauto-plugin-rss",
+  "version": "1.6.0",
+  "description": "Self-contained Vite plugin that generates RSS 2.0, Atom and JSON Feed from Markdown at build time and serves them in dev.",
+  "author": "科技酱 <official@tech.asoe.cn> (https://github.com/techjiang/)",
+  "contributors": [
+    {
+      "name": "科技酱",
+      "email": "official@tech.asoe.cn",
+      "url": "https://github.com/techjiang/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viteauto/viteauto-plugin-rss.git"
+  },
+  "homepage": "https://github.com/viteauto/viteauto-plugin-rss#readme",
+  "bugs": {
+    "url": "https://github.com/viteauto/viteauto-plugin-rss/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:only": "node --test tests/*.test.mjs",
+    "prepack": "npm run build"
+  },
+  "keywords": [
+    "vite",
+    "vite-plugin",
+    "viteauto",
+    "rss",
+    "rss-generator",
+    "atom",
+    "jsonfeed",
+    "feed",
+    "podcast",
+    "markdown"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "gray-matter": "^4.0.3",
+    "tinyglobby": "^0.2.17"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "fast-xml-parser": "^5.12.1",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "peerDependencies": {
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  }
+}

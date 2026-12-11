@@ -1,0 +1,56 @@
+# CHANGELOG
+
+## 1.6.0
+
+- 新增 `permalink` 链接模板：占位符 `{slug}` / `{name}` / `{dir}` / `{year}` / `{month}` / `{day}`，支持绝对 URL 与尾部斜杠；frontmatter `link` 仍最优先，`slug` 替换模板中的 `{slug}` 且不再自动补 `.html`。
+- `categories` / `tags` 支持逗号（`,，、`）分隔的字符串，并识别 `tag` / `category` 单数字段；非字符串值静默忽略。
+- JSON Feed `summary` 按规范输出纯文本（剥离 HTML 与实体），HTML 正文仍完整保留在 `content_html`；RSS / Atom `description` 不变。
+- 测试增至 24 项，覆盖模板占位符、`link`/`slug` 优先级与标签字符串解析。
+
+## 1.5.0
+
+- `injectLink` 在 `vite dev` 中同样生效：新增 `transformIndexHtml`，按当前 `base` 为每个已生成格式注入 alternate 链接，开发期不写盘。
+- 构建期先由 HTML 转换注入，再由 `closeBundle` 扫描兜底，覆盖 `public/` 直接拷贝、不经 Vite 处理的 HTML；两处共用按 URL 去重逻辑，不会重复写入。
+- 新增 dev HTML 注入测试与 `public/` 页面兜底注入断言。
+
+## 1.4.0
+
+- `injectLink` 现在为 `formats` 中的每个格式各注入一条 `<link rel="alternate">`，MIME 分别是 `application/rss+xml`、`application/atom+xml`、`application/feed+json`；Atom / JSON 的 `title` 追加 ` (Atom)` / ` (JSON Feed)` 以示区分。
+- 去重改为按 URL 逐条判断：已存在指向同一 Feed 的 alternate 链接会保留，只补缺失的格式，重复构建不再累积标签。
+- 补充多格式 + `base` 场景的 Link 注入测试。
+
+## 1.3.0
+
+- 新增 `enclosureField`（默认 `enclosure`），支持播客/媒体附件：frontmatter 可写 URL 字符串或 `{ url, type, length, title }`。
+- RSS 输出 `<enclosure>`，Atom 输出 `rel="enclosure"` 链接并带 `length`，JSON Feed 输出 `attachments`（`url` / `mime_type` / `title` / `size_in_bytes`）。
+- 未声明 `type` 时按扩展名推断 MIME；没有附件时沿用 `imageField` 的图片作为附件。
+- 缓存校验扩展到附件字段，文档新增播客 frontmatter 示例。
+
+## 1.2.0
+
+- 新增 `updatedField`（默认 `updated`）：Atom entry `updated` 与 JSON Feed `date_modified` 使用修改日期，`published` / `date_published` 仍使用发布日期。
+- Atom feed 级 `updated` 取所有条目 `updated ?? date` 的最大值；RSS `pubDate` 与 `lastBuildDate` 逻辑保持不变。
+- 缓存兼容 `updated` 字段，并补 Atom/JSON 测试。
+
+## 1.1.0
+
+- 新增 `vite dev` 预览：按 `base` 提供 `feed.rss` / `feed.atom` / `feed.json`，Content-Type 正确，不写文件。
+- Markdown 变更通过 Vite watcher 使开发期条目缓存失效，下一次请求重新生成。
+- 避免 `filename` 为 `feed.atom` / `feed.json` 时 Atom/JSON 文件与 RSS 文件重名。
+- 新增真实 dev server 测试，测试总数达到 19 项。
+
+## 1.0.1
+
+- 修复 Markdown 条目的 `slug` 被默认文件路径覆盖的问题，现在 `slug` 优先于自动路径。
+- 增量缓存增加条目结构校验：缓存损坏或字段不完整时只警告并重新扫描，不影响构建。
+- 扩充测试到 18 项：RSS/Atom XML 合法性、`dateField`/`draftField`/`imageField` 自定义、`filename`/`outDir` 覆盖、`quiet` 静默、缓存损坏回退、`injectLink` 去重。
+
+## 1.0.0
+
+- 初始版本：构建期从 Markdown frontmatter 生成 RSS 2.0 / Atom / JSON Feed。
+- `buildStart` 扫描 Markdown 或由 `items` 自定义取数；`closeBundle` 只新增 feed 文件。
+- 日期按 `dateField` → `git` / `mtime` / `none` 回退，失败跳过并警告，不伪造当天日期；RSS 用 RFC 822，Atom 用 ISO 8601 带偏移，`lastBuildDate` 取最大条目日期。
+- 手工 XML 转义与 CDATA 输出，安全处理内嵌 `]]>`；URL 按段拼接并编码。
+- 基于源文件路径、内容 hash 与配置 hash 的增量缓存。
+- 可选 `injectLink` 注入 HTML alternate 链接，默认关闭。
+- TypeScript + tsup 同时输出 ESM / CJS 与类型声明；依赖动态导入，所有失败路径只警告不抛错。

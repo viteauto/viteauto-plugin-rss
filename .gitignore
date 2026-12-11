@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.tmp-fixtures/
+.tmp-release/
+*.tgz
+.npmrc
+.DS_Store

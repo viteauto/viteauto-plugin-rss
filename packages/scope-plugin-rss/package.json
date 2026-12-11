@@ -1,0 +1,69 @@
+{
+  "name": "@viteauto/plugin-rss",
+  "version": "1.6.0",
+  "description": "Alias package of viteauto-plugin-rss: a self-contained Vite plugin that generates RSS 2.0, Atom and JSON Feed from Markdown.",
+  "type": "module",
+  "main": "./index.cjs",
+  "module": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./index.js"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "index.js",
+    "index.cjs",
+    "index.d.ts",
+    "index.d.cts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "vite",
+    "vite-plugin",
+    "viteauto",
+    "rss",
+    "rss-generator",
+    "atom",
+    "jsonfeed",
+    "feed",
+    "podcast",
+    "markdown"
+  ],
+  "author": "科技酱 <official@tech.asoe.cn> (https://github.com/techjiang/)",
+  "contributors": [
+    {
+      "name": "科技酱",
+      "email": "official@tech.asoe.cn",
+      "url": "https://github.com/techjiang/"
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viteauto/viteauto-plugin-rss.git",
+    "directory": "packages/scope-plugin-rss"
+  },
+  "homepage": "https://github.com/viteauto/viteauto-plugin-rss#readme",
+  "bugs": {
+    "url": "https://github.com/viteauto/viteauto-plugin-rss/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "viteauto-plugin-rss": "^1.6.0"
+  }
+}
