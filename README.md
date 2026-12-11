@@ -67,7 +67,7 @@ npm i -D @viteauto/plugin-rss
 
 ## 贡献者
 
-- 科技酱（TechSauce）— <https://github.com/techjiang/>
+- [科技酱](https://github.com/techjiang/)
 
 欢迎提交 Issue 与 Pull Request。
 
