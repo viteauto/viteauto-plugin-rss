@@ -284,11 +284,15 @@ test('permalink templates and tag strings drive item links and categories', asyn
   }
 })
 
-test('git failures in a non-repository only warn and never break the build', async () => {
+test('a failing git repository only warns and never breaks the build', async () => {
   const directory = await createFixture({
     'src/posts/no-date.md': '---\ntitle: No Date\n---\nBody.',
   })
   try {
+    // The fixture lives inside this project's repository, so give it a git
+    // boundary of its own: an empty repository makes `git log` fail exactly
+    // like a project outside version control.
+    execFileSync('git', ['init', '-q'], { cwd: directory, stdio: 'ignore' })
     const warnings = await withCapturedWarnings(() => buildFixture(directory, { dateFallback: 'git' }))
     const channel = parser.parse(await readFeed(join(directory, 'dist'))).rss.channel
     assert.equal(asArray(channel.item).length, 0)

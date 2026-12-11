@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.6.1
+
+- 作者/贡献者署名统一为「科技酱」并链接 <https://github.com/techjiang/>，补充 `CONTRIBUTORS.md`。
+- 仅文档与包元数据变更，代码与 1.6.0 完全一致。
+
 ## 1.6.0
 
 - 新增 `permalink` 链接模板：占位符 `{slug}` / `{name}` / `{dir}` / `{year}` / `{month}` / `{day}`，支持绝对 URL 与尾部斜杠；frontmatter `link` 仍最优先，`slug` 替换模板中的 `{slug}` 且不再自动补 `.html`。
