@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.6.4
+
+- 修复 CI 中 dev server 测试可能永久等待文件监听事件的问题：改为有限轮询，并给所有 dev 请求与测试加超时；Node 20.x / 22.x 两个矩阵均已跑通。
+- 与 1.6.3 相比仅测试代码变更，插件运行时代码与产物一致。
+
 ## 1.6.3
 
 - 新增 `.github/workflows/ci.yml`：`push(main)` 与 `pull_request` 触发，Node 20.x / 22.x 矩阵，执行 `npm ci` → `npm run build` → `npm test`。
