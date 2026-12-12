@@ -3,5 +3,6 @@ dist/
 .tmp-fixtures/
 .tmp-release/
 *.tgz
+*.zip
 .npmrc
 .DS_Store

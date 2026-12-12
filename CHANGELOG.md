@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## 1.6.5
+
+- 把 `*.zip` 加入 `.gitignore`，移除误提交的 `viteauto-plugin-rss-1.6.3.zip`：此前源码归档会嵌套旧发布包，清理后 `git archive` 只含源码与配置。
+- 与 1.6.4 相比插件运行时代码和测试均一致，CI 仍在 `push(main)` / `pull_request` 上以 Node 20.x / 22.x 验证。
+
 ## 1.6.4
 
 - 修复 CI 中 dev server 测试可能永久等待文件监听事件的问题：改为有限轮询，并给所有 dev 请求与测试加超时；Node 20.x / 22.x 两个矩阵均已跑通。
