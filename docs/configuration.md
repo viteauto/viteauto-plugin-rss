@@ -64,7 +64,7 @@ http://localhost:5173/blog/feed.json   application/feed+json
 | `sort` | `'date-desc' \| 'date-asc' \| (a,b)=>number` | `date-desc` | 排序方式；自定义比较器接收已解析条目 |
 | `dateField` | `string` | `date` | frontmatter 中的发布日期字段 |
 | `updatedField` | `string` | `updated` | frontmatter 中的修改日期字段；用于 Atom `updated` 与 JSON `date_modified` |
-| `dateFallback` | `'git' \| 'mtime' \| 'none'` | `mtime` | 日期缺失/非法时的降级策略 |
+| `dateFallback` | `'git' \| 'mtime' \| 'none'` | `git` | 日期缺失/非法时的降级链；`git` 先提交日期再 mtime，`mtime` 先 mtime 再提交日期，`none` 跳过 |
 | `draftField` | `string` | `draft` | 标记为草稿的字段名 |
 | `imageField` | `string` | `image` | 图片 URL 字段名 |
 | `enclosureField` | `string` | `enclosure` | 播客/媒体附件字段名；支持 URL 字符串或 `{ url, type, length, title }` |
@@ -111,9 +111,9 @@ enclosure:
 
 ## 日期与幂等
 
-- `pubDate` 顺序：`dateField` → `dateFallback` → 跳过并警告。**绝不输出伪造的当天日期**。
-- `git` 回退执行 `git log -1 --format=%ci -- <file>`；非 git 仓库、浅克隆或命令失败只警告，不会让构建失败。
-- `mtime` 使用源文件修改时间；`none` 不做回退。
+- `pubDate` 采用链式降级：`dateField` → `git log -1 --format=%ci` → `mtime` → 跳过并警告。**绝不输出伪造的当天日期**。
+- 默认 `dateFallback: 'git'`；git 查询为空或失败会继续尝试 `mtime`，只有两者都不行才跳过条目。显式 `dateFallback: 'mtime'` 只是把 mtime 提到链首，git 仍作为兜底。
+- `git` 回退执行 `git log -1 --format=%ci -- <file>`；非 git 仓库、浅克隆或命令失败只警告，不会让构建失败；`none` 不做任何回退。
 - RSS 使用 RFC 822（`toUTCString()`），Atom / JSON Feed 使用 ISO 8601 `+00:00`，不混用。
 - `lastBuildDate` / Atom `updated` 取所有条目中最大的日期；空 Feed 固定为 epoch，两次构建产物一致。
 
@@ -128,7 +128,7 @@ enclosure:
 
 ## 缓存
 
-缓存键为「源文件相对路径 + 内容 hash + 生效配置 hash（含 Vite `base`）」。未变化条目直接复用上次解析结果；缓存文件不写入 `outDir`，因此不会被 Vite 的 `emptyOutDir` 清除，也不会进入产物。缓存损坏或不可写时只警告，不影响构建。
+缓存键为「源文件相对路径 + 内容 hash + 生效配置 hash（含 Vite `base`）」。未变化条目复用已解析的正文、摘要与链接等字段，但**日期不写入缓存**：每次构建都会重新执行 `dateField` → `git` → `mtime` 解析，因此补提交、改 mtime 或变基后 `pubDate` 会随之更新，不会被旧缓存冻结。缓存文件不写入 `outDir`，因此不会被 Vite 的 `emptyOutDir` 清除，也不会进入产物；缓存损坏或不可写时只警告，不影响构建。
 
 ## Link 注入
 

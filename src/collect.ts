@@ -205,51 +205,68 @@ async function customEntries(
   })
 }
 
-async function resolveItem(
+/** Dates are resolved on every build, never read from the item cache. */
+async function resolveDates(
   entry: RawEntry,
   options: ResolvedOptions,
   context: CollectContext,
-): Promise<ResolvedFeedItem | null> {
+): Promise<{ date: Date | null; updated?: Date }> {
   const item = entry.item
-  const title = typeof item.title === 'string' && item.title.trim() ? item.title : deriveTitle(entry.sourceId)
   let date = parseDate(item[options.dateField] ?? item.pubDate)
 
-  if (!date && entry.filePath) {
-    if (options.dateFallback === 'git') {
-      date = parseDate(readGitDate(entry.gitPath ?? entry.sourceId, context.root, context.logger))
-    } else if (options.dateFallback === 'mtime') {
-      try {
-        date = (await stat(entry.filePath)).mtime
-      } catch {
-        date = null
+  if (!date && entry.filePath && options.dateFallback !== 'none') {
+    // Chain the fallbacks: git first for `git` (the default), mtime first for
+    // `mtime`; either way a failed lookup still tries the other source.
+    const fallbacks: Array<'git' | 'mtime'> =
+      options.dateFallback === 'mtime' ? ['mtime', 'git'] : ['git', 'mtime']
+    for (const fallback of fallbacks) {
+      if (fallback === 'git') {
+        date = parseDate(readGitDate(entry.gitPath ?? entry.sourceId, context.root, context.logger))
+      } else {
+        try {
+          date = (await stat(entry.filePath)).mtime
+        } catch {
+          date = null
+        }
       }
+      if (date) break
     }
   }
 
-  if (!date) {
-    context.logger.warn(
-      `skipping item "${title}": no usable date (dateField=${options.dateField}, dateFallback=${options.dateFallback})`,
-    )
-    return null
-  }
-
   const updated = parseDate(item[options.updatedField] ?? item.updated) ?? undefined
+  return { date, updated }
+}
 
+function resolveLink(
+  entry: RawEntry,
+  options: ResolvedOptions,
+  context: CollectContext,
+  date: Date,
+): string {
+  const item = entry.item
   const slugSegments = item.slug
     ? String(item.slug).replace(/\.[^.]+$/, '').split('/').filter(Boolean)
     : []
   const segments = slugSegments.length > 0 ? slugSegments : entry.publicSegments ?? []
   const slugPath = slugSegments.length > 0 ? slugSegments.join('/') : entry.slugPath
-  let link: string
-  if (item.link) {
-    link = resolveUrl(options.siteUrl, context.base, String(item.link))
-  } else if (options.permalink && slugPath) {
-    link = applyPermalink(options.permalink, slugPath, date, options.siteUrl, context.base)
-  } else if (segments.length > 0) {
-    link = joinUrl(options.siteUrl, context.base, ...segments)
-  } else {
-    link = joinUrl(options.siteUrl, context.base)
+  if (item.link) return resolveUrl(options.siteUrl, context.base, String(item.link))
+  if (options.permalink && slugPath) {
+    return applyPermalink(options.permalink, slugPath, date, options.siteUrl, context.base)
   }
+  if (segments.length > 0) return joinUrl(options.siteUrl, context.base, ...segments)
+  return joinUrl(options.siteUrl, context.base)
+}
+
+async function resolveItem(
+  entry: RawEntry,
+  options: ResolvedOptions,
+  context: CollectContext,
+  dates: { date: Date; updated?: Date },
+): Promise<ResolvedFeedItem> {
+  const item = entry.item
+  const title = typeof item.title === 'string' && item.title.trim() ? item.title : deriveTitle(entry.sourceId)
+  const { date, updated } = dates
+  const link = resolveLink(entry, options, context, date)
 
   // The body is always prepared so summaries work with renderContent: false.
   let body = ''
@@ -314,10 +331,35 @@ export async function collectItems(
 
   const items: ResolvedFeedItem[] = []
   for (const entry of entries) {
-    let resolved: ResolvedFeedItem | null = context.cache.entries.get(entry.cacheKey) ?? null
-    if (!resolved) {
-      resolved = await resolveItem(entry, options, context)
-      if (!resolved) continue
+    // Date resolution is always fresh, including for cache hits: git commits
+    // and mtime can change without changing the source content hash.
+    const dates = await resolveDates(entry, options, context)
+    if (!dates.date) {
+      const title =
+        typeof entry.item.title === 'string' && entry.item.title.trim()
+          ? entry.item.title
+          : deriveTitle(entry.sourceId)
+      context.logger.warn(
+        `skipping item "${title}": no usable date (dateField=${options.dateField}, dateFallback=${options.dateFallback})`,
+      )
+      continue
+    }
+
+    const date = dates.date
+    const cached = context.cache.entries.get(entry.cacheKey)
+    let resolved: ResolvedFeedItem
+    if (!cached) {
+      resolved = await resolveItem(entry, options, context, { date, updated: dates.updated })
+      context.cache.entries.set(entry.cacheKey, resolved)
+    } else {
+      const link = resolveLink(entry, options, context, date)
+      resolved = {
+        ...cached,
+        date,
+        updated: dates.updated,
+        link,
+        guid: typeof entry.item.guid === 'string' && entry.item.guid ? entry.item.guid : link,
+      }
       context.cache.entries.set(entry.cacheKey, resolved)
     }
     context.cache.used.add(entry.cacheKey)

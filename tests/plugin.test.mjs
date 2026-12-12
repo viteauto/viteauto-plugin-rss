@@ -157,6 +157,88 @@ test('missing dates follow mtime/git fallbacks and are skipped for none', async 
   }
 })
 
+test('cache: false reads the commit date for a post without frontmatter date', async () => {
+  const directory = await createFixture({
+    'src/posts/no-date.md': '---\ntitle: Committed\n---\nBody.',
+  })
+  try {
+    git(['init', '-q'], directory)
+    git(['add', 'src/posts/no-date.md'], directory)
+    const commitDate = '2021-03-04T05:06:07+00:00'
+    git(
+      [
+        '-c',
+        'user.name=Tester',
+        '-c',
+        'user.email=test@example.com',
+        'commit',
+        '-q',
+        `--date=${commitDate}`,
+        '-m',
+        'init',
+      ],
+      directory,
+      { ...process.env, GIT_AUTHOR_DATE: commitDate, GIT_COMMITTER_DATE: commitDate },
+    )
+    const outDir = await buildFixture(directory, { cache: false })
+    const item = asArray(parser.parse(await readFeed(outDir)).rss.channel.item)[0]
+    assert.equal(textOf(item.pubDate), 'Thu, 04 Mar 2021 05:06:07 GMT')
+    assert.notEqual(textOf(item.pubDate), new Date().toUTCString())
+  } finally {
+    await cleanup(directory)
+  }
+})
+
+test('cache hits re-resolve dates instead of freezing them', async () => {
+  const directory = await createFixture({
+    'src/posts/no-date.md': '---\ntitle: Refreshed\n---\nBody.',
+  })
+  try {
+    const mtime = new Date('2020-05-06T07:08:09Z')
+    await utimes(join(directory, 'src/posts/no-date.md'), mtime, mtime)
+    const firstOut = await buildFixture(directory, { cache: true })
+    const first = asArray(parser.parse(await readFeed(firstOut)).rss.channel.item)[0]
+    assert.equal(textOf(first.pubDate), 'Wed, 06 May 2020 07:08:09 GMT')
+
+    const cacheFile = join(
+      directory,
+      'node_modules',
+      '.cache',
+      'viteauto-plugin-rss',
+      'items.json',
+    )
+    const cached = JSON.parse(await readFile(cacheFile, 'utf8'))
+    const stored = Object.values(cached.entries)[0]
+    assert.ok(stored, 'cache should contain the parsed item')
+    assert.equal('date' in stored, false)
+    assert.equal('updated' in stored, false)
+
+    git(['init', '-q'], directory)
+    git(['add', 'src/posts/no-date.md'], directory)
+    const commitDate = '2021-03-04T05:06:07+00:00'
+    git(
+      [
+        '-c',
+        'user.name=Tester',
+        '-c',
+        'user.email=test@example.com',
+        'commit',
+        '-q',
+        `--date=${commitDate}`,
+        '-m',
+        'init',
+      ],
+      directory,
+      { ...process.env, GIT_AUTHOR_DATE: commitDate, GIT_COMMITTER_DATE: commitDate },
+    )
+    const secondOut = await buildFixture(directory, { cache: true })
+    const second = asArray(parser.parse(await readFeed(secondOut)).rss.channel.item)[0]
+    assert.equal(textOf(second.pubDate), 'Thu, 04 Mar 2021 05:06:07 GMT')
+  } finally {
+    await cleanup(directory)
+  }
+})
+
 test('draft and unpublished posts are excluded', async () => {
   const directory = await createFixture({
     'src/posts/draft.md': '---\ntitle: Draft\ndate: 2024-01-01\ndraft: true\n---\nSecret.',

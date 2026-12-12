@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -284,7 +284,7 @@ test('permalink templates and tag strings drive item links and categories', asyn
   }
 })
 
-test('a failing git repository only warns and never breaks the build', async () => {
+test('a failing git repository warns and falls through to mtime', async () => {
   const directory = await createFixture({
     'src/posts/no-date.md': '---\ntitle: No Date\n---\nBody.',
   })
@@ -293,9 +293,12 @@ test('a failing git repository only warns and never breaks the build', async () 
     // boundary of its own: an empty repository makes `git log` fail exactly
     // like a project outside version control.
     execFileSync('git', ['init', '-q'], { cwd: directory, stdio: 'ignore' })
+    const fixed = new Date('2020-05-06T07:08:09Z')
+    await utimes(join(directory, 'src/posts/no-date.md'), fixed, fixed)
     const warnings = await withCapturedWarnings(() => buildFixture(directory, { dateFallback: 'git' }))
-    const channel = parser.parse(await readFeed(join(directory, 'dist'))).rss.channel
-    assert.equal(asArray(channel.item).length, 0)
+    const items = asArray(parser.parse(await readFeed(join(directory, 'dist'))).rss.channel.item)
+    assert.equal(items.length, 1)
+    assert.equal(textOf(items[0].pubDate), 'Wed, 06 May 2020 07:08:09 GMT')
     assert.ok(warnings.some((line) => line.includes('[viteauto-plugin-rss] git date lookup failed')))
   } finally {
     await cleanup(directory)

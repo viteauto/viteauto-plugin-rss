@@ -48,7 +48,7 @@ export function resolveOptions(input: RssOptions = {}): ResolvedOptions {
     sort: input.sort ?? 'date-desc',
     dateField: input.dateField ?? 'date',
     updatedField: input.updatedField ?? 'updated',
-    dateFallback: input.dateFallback ?? 'mtime',
+    dateFallback: input.dateFallback ?? 'git',
     draftField: input.draftField ?? 'draft',
     imageField: input.imageField ?? 'image',
     enclosureField: input.enclosureField ?? 'enclosure',

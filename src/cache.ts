@@ -1,14 +1,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { FeedEnclosure, ResolvedFeedItem, RssLogger } from './types'
-import { parseDate } from './utils/date'
 
-const CACHE_VERSION = 1
+const CACHE_VERSION = 2
 
-type StoredItem = Omit<ResolvedFeedItem, 'date' | 'updated'> & {
-  date: string
-  updated?: string
-}
+/**
+ * Dates are deliberately absent: git/mtime/frontmatter resolution must run on
+ * every build, so a cached item only stores the fields that are expensive to
+ * derive (rendered body, summary, URLs from config, categories, etc.).
+ */
+type StoredItem = Omit<ResolvedFeedItem, 'date' | 'updated'>
 
 function isEnclosure(value: unknown): value is FeedEnclosure {
   if (!value || typeof value !== 'object') return false
@@ -28,13 +29,11 @@ function isStoredItem(value: unknown): value is StoredItem {
     typeof item.title === 'string' &&
     typeof item.link === 'string' &&
     typeof item.guid === 'string' &&
-    typeof item.date === 'string' &&
     typeof item.description === 'string' &&
     typeof item.content === 'string' &&
     Array.isArray(item.categories) &&
     typeof item.sourceId === 'string' &&
     typeof item.contentHash === 'string' &&
-    (item.updated === undefined || typeof item.updated === 'string') &&
     (item.author === undefined || typeof item.author === 'string') &&
     (item.image === undefined || typeof item.image === 'string') &&
     (item.enclosure === undefined || isEnclosure(item.enclosure))
@@ -50,7 +49,8 @@ export interface FeedCache {
 
 /**
  * The cache lives outside `outDir` so Vite's emptyOutDir cannot wipe it.
- * Cache files are deterministic: no timestamps, no absolute machine paths.
+ * Cache files are deterministic: no timestamps, no absolute machine paths,
+ * and no date values (see `StoredItem`).
  */
 export async function loadCache(
   root: string,
@@ -79,11 +79,8 @@ export async function loadCache(
     ) {
       for (const [key, stored] of Object.entries(parsed.entries)) {
         if (!isStoredItem(stored)) continue
-        const date = parseDate(stored.date)
-        if (date) {
-          const updated = stored.updated ? parseDate(stored.updated) ?? undefined : undefined
-          entries.set(key, { ...stored, date, updated })
-        }
+        // Placeholder only; collectItems always re-resolves dates from source.
+        entries.set(key, { ...stored, date: new Date(0) })
       }
     }
   } catch (error) {
@@ -99,13 +96,9 @@ export async function loadCache(
       const kept: Record<string, StoredItem> = {}
       for (const key of used) {
         const item = entries.get(key)
-        if (item) {
-          kept[key] = {
-            ...item,
-            date: item.date.toISOString(),
-            updated: item.updated?.toISOString(),
-          }
-        }
+        if (!item) continue
+        const { date: _date, updated: _updated, ...rest } = item
+        kept[key] = rest
       }
       try {
         await mkdir(dirname(filePath), { recursive: true })

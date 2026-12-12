@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 1.6.2
+
+- 日期取值改为链式降级：`dateField` → `git log -1 --format=%ci` → 文件 `mtime`，全部失败则跳过该条目并警告，仍然不伪造当天日期。
+- `dateFallback` 默认值由 `mtime` 改为 `git`。显式写 `dateFallback: 'mtime'` 时顺序为 `mtime` → `git`；`none` 完全禁用回退。
+- 日期不再写入缓存（缓存版本升到 2，旧缓存自动忽略并重扫），每次构建重新解析，改提交日期无需改内容即可生效。
+- 测试增至 26 项：新增 `cache: false` 下读取提交日期、以及缓存命中时日期不冻结两条用例。
+
 ## 1.6.1
 
 - 作者/贡献者署名统一为「科技酱」并链接 <https://github.com/techjiang/>，补充 `CONTRIBUTORS.md`。

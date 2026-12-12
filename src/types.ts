@@ -114,7 +114,11 @@ export interface RssOptions {
   dateField?: string
   /** Frontmatter field containing the last-modified date. Default: `updated`. */
   updatedField?: string
-  /** Strategy when the date field is missing/invalid. Default: `mtime`. */
+  /**
+   * Fallback chain when the date field is missing/invalid: `git` tries the
+   * commit date then mtime, `mtime` tries mtime then the commit date, and
+   * `none` skips the item. Default: `git`.
+   */
   dateFallback?: DateFallback
   /** Frontmatter field that marks a draft. Default: `draft`. */
   draftField?: string
