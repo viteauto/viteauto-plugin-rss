@@ -1,6 +1,6 @@
 {
   "name": "viteauto-plugin-rss",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Self-contained Vite plugin that generates RSS 2.0, Atom and JSON Feed from Markdown at build time and serves them in dev.",
   "author": "科技酱 <official@tech.asoe.cn> (https://github.com/techjiang/)",
   "contributors": [

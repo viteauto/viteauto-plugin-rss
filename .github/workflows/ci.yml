@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20.x, 22.x]
+    steps:
+      # dateFallback defaults to git: a shallow clone hides commit history and
+      # silently degrades pubDate, so the full history is a CI prerequisite.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Verify packed entry point
+        run: |
+          # prepack rebuilds the bundle and its logs corrupt --json stdout.
+          tarball=$(npm pack --json --ignore-scripts | node -e "let s=''; process.stdin.on('data', d => s += d).on('end', () => console.log(JSON.parse(s)[0].filename))")
+          temp_dir="pack-check-$$"
+          mkdir "$temp_dir"
+          tar -xzf "$tarball" -C "$temp_dir"
+          node -e "const { createRequire } = require('node:module'); const dir = require('node:path').resolve(process.argv[1]); const req = createRequire(dir + '/package.json'); const entry = req(dir + '/package.json').exports['.'].require.default; const plugin = req(dir + '/' + entry); const resolved = typeof plugin === 'function' ? plugin : plugin.default; if (typeof resolved !== 'function') throw new Error('packed entry does not export the plugin'); console.log('packed entry ok:', entry)" "$temp_dir/package"
+          rm -rf "$temp_dir"
+          rm -f "$tarball"

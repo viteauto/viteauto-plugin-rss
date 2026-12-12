@@ -1,6 +1,6 @@
 {
   "name": "plugin-rss",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "Alias package of viteauto-plugin-rss: a self-contained Vite plugin that generates RSS 2.0, Atom and JSON Feed from Markdown.",
   "type": "module",
   "main": "./index.cjs",
@@ -64,6 +64,6 @@
   },
   "license": "MIT",
   "dependencies": {
-    "viteauto-plugin-rss": "^1.6.2"
+    "viteauto-plugin-rss": "^1.6.3"
   }
 }

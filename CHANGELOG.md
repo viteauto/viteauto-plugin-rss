@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 1.6.3
+
+- 新增 `.github/workflows/ci.yml`：`push(main)` 与 `pull_request` 触发，Node 20.x / 22.x 矩阵，执行 `npm ci` → `npm run build` → `npm test`。
+- `actions/checkout` 使用 `fetch-depth: 0` 拉取完整历史，避免浅克隆让默认 `git` 日期回退静默退化；不配置依赖缓存，保持全新检出。
+- 增加打包冒烟：解包 `npm pack` 产物并 `require()` `exports['.'].require`，确认 dist 与入口可用。仅 CI 配置变更，代码与 1.6.2 一致。
+
 ## 1.6.2
 
 - 日期取值改为链式降级：`dateField` → `git log -1 --format=%ci` → 文件 `mtime`，全部失败则跳过该条目并警告，仍然不伪造当天日期。
